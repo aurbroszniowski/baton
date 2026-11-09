@@ -27,6 +27,9 @@ import net.schmizz.sshj.transport.verification.PromiscuousVerifier;
 import net.schmizz.sshj.xfer.FileSystemFile;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -36,6 +39,9 @@ import java.util.concurrent.TimeoutException;
 /** SSH/SCP process startup. The orchestrator owns registration and liveness. */
 public class AgentDeployer {
     private final Path agentJar;
+
+    /** Use the embedded standalone agent, or the {@code baton.agent.jar} override. */
+    public AgentDeployer() throws IOException { this(resolveAgentJar()); }
 
     public AgentDeployer(Path agentJar) { this.agentJar = agentJar; }
 
@@ -61,6 +67,12 @@ public class AgentDeployer {
         throw new TimeoutException("Agent did not become ready: " + hostname + ":" + endpoint.getPort());
     }
 
+    /** Start with the existing application classpath and framework defaults. */
+    public AgentEndpoint start(String hostname, SshConfig ssh, String orchestratorUrl)
+            throws IOException, InterruptedException {
+        return start(hostname, ssh, orchestratorUrl, LegacyDeploymentOptions.fromCurrentProcess());
+    }
+
     /** Start the process and return its address without polling health or inventing a node identity. */
     public AgentEndpoint start(String hostname, SshConfig ssh, String orchestratorUrl, DeploymentOptions options)
             throws IOException, InterruptedException {
@@ -83,6 +95,19 @@ public class AgentDeployer {
 
     public void stop(NodeId node) throws IOException {
         HttpTransport.post("http://" + node.getHostname() + ":" + node.getPort() + "/shutdown");
+    }
+
+    private static Path resolveAgentJar() throws IOException {
+        String override = System.getProperty("baton.agent.jar");
+        if (override != null) return Path.of(override);
+        try (InputStream in = AgentDeployer.class.getResourceAsStream("baton-agent.jar")) {
+            if (in == null) throw new IllegalStateException(
+                    "Embedded baton-agent.jar not found. Rebuild baton-core or set baton.agent.jar.");
+            Path jar = Files.createTempFile("baton-agent-", ".jar");
+            jar.toFile().deleteOnExit();
+            Files.copy(in, jar, StandardCopyOption.REPLACE_EXISTING);
+            return jar;
+        }
     }
 
     private void stopIfRunning(String hostname, int port) throws InterruptedException {

@@ -28,7 +28,7 @@ import java.util.Map;
  * {@link #classes} and deserializes {@link #lambda} to obtain the runnable.
  *
  * <p>Lives in {@code baton-api} (zero external dependencies) so that both
- * {@code baton-core} (which builds bundles) and {@code baton-agent}
+ * {@code baton-core} (which builds bundles) and {@code baton-runtime}
  * (which consumes them) can reference it without a circular dependency.
  */
 public final class ClassBundle implements Serializable {

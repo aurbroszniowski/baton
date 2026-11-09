@@ -8,11 +8,20 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
 }
 
-// Embed the baton-agent fat JAR as a classpath resource so SshAgentLauncher
+// The executable agent is built by runtime, which has no dependency on core.
+evaluationDependsOn(':baton-runtime')
+def agentJar = project(':baton-runtime').tasks.named('fatJar')
+
+// Embed the agent fat JAR as a classpath resource so AgentDeployer
 // can extract and deploy it without any manual setup.
 processResources {
-    from(project(':baton-agent').tasks.named('jar')) {
+    from(agentJar) {
         into 'io/baton/deployer'
         rename { 'baton-agent.jar' }
     }
+}
+
+test {
+    dependsOn agentJar
+    systemProperty 'baton.test.agentJar', agentJar.get().archiveFile.get().asFile.absolutePath
 }

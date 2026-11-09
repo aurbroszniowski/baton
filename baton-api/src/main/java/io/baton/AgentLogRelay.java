@@ -19,7 +19,7 @@ package io.baton;
  * Minimal log-relay seam used by {@link BatonRuntime}.
  *
  * <p>Lives in {@code baton-api} so both the agent fat-JAR path
- * ({@code baton-agent}'s {@code LogRelayClient}) and the in-process fabric path
+ * ({@code baton-runtime}'s {@code LogRelayClient}) and the in-process fabric path
  * ({@code baton-core}'s {@code BatonAgentFabric}) can provide an implementation
  * without a cross-module dependency.
  *

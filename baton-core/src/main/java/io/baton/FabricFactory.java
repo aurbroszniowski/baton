@@ -15,14 +15,13 @@
  */
 package io.baton;
 
-import java.util.ServiceLoader;
+import io.baton.core.BatonFabric;
 
 /**
  * Entry point for creating a {@link Fabric}.
  *
- * <p>The implementation is loaded via {@link ServiceLoader} from the
- * {@code baton-core} module.  Add {@code baton-core} as a runtime
- * dependency to make {@link #create()} work.
+ * <p>Lives in {@code baton-core} and constructs {@link BatonFabric} directly.
+ * Declare {@code baton-core} as a dependency to use this factory.
  *
  * <pre>{@code
  * try (Fabric fabric = FabricFactory.create(0)) {
@@ -45,11 +44,6 @@ public final class FabricFactory {
      * Pass {@code 0} to pick any free port.
      */
     public static Fabric create(int orchestratorPort) {
-        return ServiceLoader.load(FabricProvider.class)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "No FabricProvider found on classpath. " +
-                        "Add baton-core as a runtime dependency."))
-                .create(orchestratorPort);
+        return new BatonFabric(orchestratorPort);
     }
 }

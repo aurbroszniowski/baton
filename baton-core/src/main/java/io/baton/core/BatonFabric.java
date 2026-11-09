@@ -16,7 +16,6 @@
 package io.baton.core;
 
 import io.baton.AgentEndpoint;
-import io.baton.AgentLauncher;
 import io.baton.DeploymentOptions;
 import io.baton.DistributedBarrier;
 import io.baton.DistributedBoolean;
@@ -28,6 +27,7 @@ import io.baton.NodeId;
 import io.baton.RemoteCallable;
 import io.baton.RemoteRunnable;
 import io.baton.SshConfig;
+import io.baton.deployer.AgentDeployer;
 import io.baton.transport.AgentFiles;
 import io.baton.transport.HttpTransport;
 
@@ -44,7 +44,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
-import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -164,20 +163,15 @@ public class BatonFabric implements Fabric {
         if (baseUrl == null) {
             throw new IllegalStateException("Fabric must be started with a port to support deployAndConnect");
         }
-        AgentLauncher launcher = ServiceLoader.load(AgentLauncher.class)
-                .findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException(
-                        "No AgentLauncher found on classpath — add baton-core as a dependency"));
         try {
             long previousGeneration = registry.registrationGeneration();
-            AgentEndpoint endpoint = options == null ? launcher.start(hostname, ssh, baseUrl)
-                    : launcher.start(hostname, ssh, baseUrl, options);
+            AgentDeployer deployer = new AgentDeployer();
+            AgentEndpoint endpoint = options == null ? deployer.start(hostname, ssh, baseUrl)
+                    : deployer.start(hostname, ssh, baseUrl, options);
             return registry.awaitRegistration(endpoint.getHostname(), endpoint.getPort(), 30_000, previousGeneration);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for agent registration", e);
-        } catch (UnsupportedOperationException e) {
-            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Failed to deploy agent on " + hostname, e);
         }

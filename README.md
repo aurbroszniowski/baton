@@ -92,9 +92,12 @@ In local mode (`FabricFactory.create(-1)`) all state is in-process with no HTTP 
 | Module | Artifact | Purpose |
 |---|---|---|
 | `baton-api` | `io.github.aurbroszniowski.baton:baton-api` | Public interfaces: `Fabric`, `NodeId`, distributed primitive types |
-| `baton-runtime` | `io.github.aurbroszniowski.baton:baton-runtime` | Shared agent runtime, log relay, HTTP transport, serialization, and file helpers; pulled in transitively |
-| `baton-core` | `io.github.aurbroszniowski.baton:baton-core` | Orchestrator, HTTP server, in-memory state, HTTP proxy primitives, SSH deployment |
-| `baton-agent` | *(not published)* | Standalone fat JAR embedded inside `baton-core` and deployed automatically |
+| `baton-runtime` | `io.github.aurbroszniowski.baton:baton-runtime` | Agent runtime and entry point, log relay, transport, serialization, and file helpers; also builds the standalone agent fat JAR |
+| `baton-core` | `io.github.aurbroszniowski.baton:baton-core` | `FabricFactory`, orchestrator, HTTP server, in-memory state, HTTP proxy primitives, SSH deployment |
+
+`baton-runtime` publishes its normal thin JAR. Its `fatJar` task separately builds
+`baton-agent-<version>-fat.jar`, containing runtime and API classes. Core embeds
+that executable JAR as `io/baton/deployer/baton-agent.jar` for automatic deployment.
 
 ---
 

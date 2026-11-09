@@ -2,3 +2,27 @@ dependencies {
     api project(':baton-api')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
 }
+
+// The published JAR stays thin; this executable JAR contains only runtime + API.
+def agentJar = tasks.register('fatJar', Jar) {
+    archiveBaseName = 'baton-agent'
+    archiveClassifier = 'fat'
+    manifest {
+        attributes 'Main-Class': 'io.baton.agent.AgentMain'
+    }
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+assemble {
+    dependsOn agentJar
+}
+
+test {
+    dependsOn agentJar
+    systemProperty 'baton.test.agentJar', agentJar.get().archiveFile.get().asFile.absolutePath
+}

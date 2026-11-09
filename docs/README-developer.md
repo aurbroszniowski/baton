@@ -8,27 +8,29 @@ replication, durable job recovery, or distributed consensus.
 
 | Module | Responsibility |
 |---|---|
-| `baton-api` | Public interfaces, serializable job types, `ClassBundle`, node identity, deployment inputs, and extension hooks |
-| `baton-runtime` | The shared agent implementation, classloader, log relay, HTTP transport, serialization, and file helpers; depends only on `baton-api` and the JDK |
-| `baton-core` | Orchestrator, state stores, primitive proxies, job dispatch, registration/liveness, SSH deployment, and the embedded-agent compatibility adapter |
-| `baton-agent` | The standalone `AgentMain` entry point and fat-JAR assembly |
+| `baton-api` | Public interfaces, serializable job types, `ClassBundle`, node identity, deployment inputs, and agent startup/logging hooks |
+| `baton-runtime` | Agent implementation and `AgentMain`, classloader, log relay, HTTP transport, serialization, file helpers, and standalone executable packaging; depends only on `baton-api` and the JDK |
+| `baton-core` | `FabricFactory`, orchestrator, state stores, primitive proxies, job dispatch, registration/liveness, SSH deployment, and the embedded-agent compatibility adapter |
 
 The production dependency graph is:
 
 ```text
-baton-api <- baton-runtime <- baton-agent
-                         <- baton-core
+baton-api <- baton-runtime <- baton-core
 ```
 
-`baton-agent` bundles the API and runtime into a standalone fat JAR. Core embeds
-that finished JAR as a resource, without depending on the agent's implementation
-classes. Both entry points use the same `AgentRuntime`; agent code has no
-dependency on the orchestrator or SSH libraries. Consumers still declare only
-`baton-core`; the API and runtime are transitive dependencies.
+`baton-runtime` publishes its normal thin JAR. Its `fatJar` task also bundles the
+API and runtime into `baton-agent-<version>-fat.jar`, with `AgentMain` as its entry
+point. Core depends on the thin runtime and embeds the executable JAR as
+`io/baton/deployer/baton-agent.jar`. Agent code has no dependency on core or SSH
+libraries. Both entry points use the same `AgentRuntime`. Consumers still declare
+only `baton-core`; API and runtime are transitive dependencies. The executable
+JAR is an internal distribution artifact and is not published separately.
 
 ## Orchestrator and local workers
 
-`FabricFactory` discovers `BatonFabricProvider` with `ServiceLoader`.
+`FabricFactory.create(...)` constructs `BatonFabric` directly. The factory lives
+in `baton-core`, keeping the API/runtime modules independent of the orchestrator.
+Applications use `io.baton.FabricFactory` with `baton-core` on their compile classpath.
 `BatonFabric` is the orchestrator composition root. It owns:
 
 - `PrimitivesStore`: counters, booleans, and references.
@@ -156,14 +158,14 @@ identity cannot revive itself with a late heartbeat; it must register again.
 
 For the standard SSH path:
 
-1. `SshAgentLauncher.start()` resolves the embedded agent JAR and invokes the deployer.
+1. `BatonFabric` constructs `AgentDeployer`, which resolves the embedded agent JAR or `baton.agent.jar` override.
 2. `AgentDeployer.start()` uploads files, starts the process, and returns an `AgentEndpoint`.
 3. `BatonFabric` waits on the registry for the real registered `NodeId`, or fails after 30 seconds.
 
 An endpoint is an address, not a provisional node identity. Registration is the
-only source of the identity returned by `deployAndConnect()`. Existing custom
-`AgentLauncher` implementations remain usable through the default `start()`
-adapter around their `launch()` method.
+only source of the identity returned by `deployAndConnect()`. Factory creation
+and SSH deployment use concrete implementations directly; neither requires a
+provider interface, service descriptor, or classpath discovery.
 
 The registry records a generation for every registration, including repeated
 registrations of exactly the same `NodeId`. Deployment snapshots that generation
@@ -207,6 +209,9 @@ process's stdout/stderr using the current job context.
 
 Frameworks can install logging bridges and static state through
 `RemoteInitializer`, registered under `META-INF/services/io.baton.RemoteInitializer`.
+This is the only service-loaded hook: Angela uses it to install its
+`AgentController` before registration. Primitive interfaces have active local
+and HTTP implementations, and log sinks support both console and file output.
 Initializer exceptions are logged without aborting other initializers. Baton
 provides `JulRelayHandler`; other logging framework adapters remain application-owned.
 
@@ -217,6 +222,11 @@ Run the suite with:
 ```bash
 ./gradlew test
 ```
+
+Runtime-only tests live in `baton-runtime`. Integration tests that use the
+orchestrator or deployer live in `baton-core`, including their service-loader
+fixtures. Both test tasks use the runtime's `fatJar` output for real agent
+processes. This keeps runtime production and test dependencies independent of core.
 
 - `FabricTest` covers local execution and primitive semantics.
 - `HttpTransportIT` covers HTTP primitive behavior.

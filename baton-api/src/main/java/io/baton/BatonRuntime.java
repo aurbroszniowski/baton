@@ -22,7 +22,7 @@ package io.baton;
  * <p>Provides a single static hook for emitting log lines to whichever
  * {@link AgentLogRelay} the running agent has installed:
  * <ul>
- *   <li>The fat-JAR path ({@code baton-agent}) installs the HTTP-posting
+ *   <li>The fat-JAR path ({@code AgentMain} in {@code baton-runtime}) installs the HTTP-posting
  *       {@code LogRelayClient} via {@code BatonAgentRuntime.install()}.
  *   <li>The in-process path ({@code BatonAgentFabric} in {@code baton-core})
  *       installs an inline relay that prints structured lines to stdout.

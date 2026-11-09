@@ -21,12 +21,12 @@ Useful Sonatype references:
 | Module        | Published? | Notes                                                                 |
 |---------------|------------|-----------------------------------------------------------------------|
 | `baton-api`   | Yes        | Pure interfaces, zero deps. Pulled in transitively via `baton-core`.  |
-| `baton-runtime` | Yes      | Shared JDK-based agent runtime and transport; pulled in transitively via `baton-core`. |
+| `baton-runtime` | Yes      | Thin JAR containing the JDK-based agent runtime, entry point, and transport; pulled in transitively via `baton-core`. |
 | `baton-core`  | Yes        | Orchestrator runtime. The only artifact consumers need to declare.    |
-| `baton-agent` | No         | Internal fat JAR, embedded as a classpath resource inside `baton-core`. |
 
-`baton-agent` is excluded by skipping the `maven-publish` / `signing` plugins
-for that subproject (see `build.gradle`).
+All three modules publish their normal library artifacts. The runtime's
+`:baton-runtime:fatJar` task also produces `baton-agent-<version>-fat.jar` for
+embedding inside core. This executable JAR is not added to the Maven publication.
 
 ## Prerequisites (one-time, per maintainer / repository)
 

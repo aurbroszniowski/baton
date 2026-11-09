@@ -1,6 +1,7 @@
 # SSH Deployment
 
-SSH deployment is built into `baton-core`. The `AgentDeployer` and `SshAgentLauncher` classes ship the `baton-agent` fat JAR to remote hosts and start agents automatically, no extra dependency required.
+SSH deployment is built into `baton-core`. `AgentDeployer` ships the `baton-agent`
+fat JAR to remote hosts and starts agents automatically, no extra dependency required.
 
 ---
 
@@ -51,7 +52,7 @@ SshConfig ssh = SshConfig.of("alice", "~/.ssh/id_rsa", 2222);
 ```java
 import io.baton.deployer.AgentDeployer;
 
-AgentDeployer deployer = new AgentDeployer(Path.of("baton-agent-1.0.0-SNAPSHOT-fat.jar"));
+AgentDeployer deployer = new AgentDeployer(); // uses the embedded agent JAR
 
 NodeId remote = deployer.deploy(
     "server-a.example.com",
@@ -73,7 +74,8 @@ deployer.stop(remote);
 
 ## fabric.deployAndConnect()
 
-`Fabric` exposes a convenience wrapper that internally delegates to the `AgentLauncher` SPI (resolved via `ServiceLoader`). `SshAgentLauncher` is registered automatically.
+`Fabric.deployAndConnect()` constructs `AgentDeployer` directly. SSH is the
+built-in deployment mechanism and requires no provider discovery or registration.
 
 The agent fat JAR is embedded inside `baton-core` and extracted to a temporary file automatically: no manual download or system property required:
 

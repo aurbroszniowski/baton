@@ -44,62 +44,59 @@ subprojects {
         useJUnitPlatform()
     }
 
-    // baton-agent is an internal fat JAR embedded in baton-core — not published to Central
-    if (project.name != 'baton-agent') {
-        apply plugin: 'maven-publish'
-        apply plugin: 'signing'
+    apply plugin: 'maven-publish'
+    apply plugin: 'signing'
 
-        publishing {
-            publications {
-                mavenJava(MavenPublication) {
-                    from components.java
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                from components.java
 
-                    pom {
-                        name = "Baton ${project.name}"
-                        description = rootProject.ext.moduleDescriptions.get(project.name, "Baton module ${project.name}")
+                pom {
+                    name = "Baton ${project.name}"
+                    description = rootProject.ext.moduleDescriptions.get(project.name, "Baton module ${project.name}")
+                    url = rootProject.ext.pomUrl
+
+                    licenses {
+                        license {
+                            name = 'Apache License, Version 2.0'
+                            url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+
+                    developers {
+                        developer {
+                            id = rootProject.ext.pomDeveloperId
+                            name = rootProject.ext.pomDeveloperName
+                            email = rootProject.ext.pomDeveloperEmail
+                        }
+                    }
+
+                    scm {
+                        connection = rootProject.ext.pomScmConnection
+                        developerConnection = rootProject.ext.pomScmDeveloperConnection
                         url = rootProject.ext.pomUrl
-
-                        licenses {
-                            license {
-                                name = 'Apache License, Version 2.0'
-                                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
-                            }
-                        }
-
-                        developers {
-                            developer {
-                                id = rootProject.ext.pomDeveloperId
-                                name = rootProject.ext.pomDeveloperName
-                                email = rootProject.ext.pomDeveloperEmail
-                            }
-                        }
-
-                        scm {
-                            connection = rootProject.ext.pomScmConnection
-                            developerConnection = rootProject.ext.pomScmDeveloperConnection
-                            url = rootProject.ext.pomUrl
-                        }
                     }
                 }
             }
         }
+    }
 
-        signing {
-            required {
-                gradle.taskGraph.allTasks.any { t ->
-                    (t.name.toLowerCase().contains('publish') || t.name.toLowerCase().contains('sonatype')) &&
-                    !t.name.toLowerCase().contains('mavenlocal')
-                }
+    signing {
+        required {
+            gradle.taskGraph.allTasks.any { t ->
+                (t.name.toLowerCase().contains('publish') || t.name.toLowerCase().contains('sonatype')) &&
+                !t.name.toLowerCase().contains('mavenlocal')
             }
-
-            def signingKey = findProperty('signingKey') as String
-            def signingPassword = findProperty('signingPassword') as String
-            if (signingKey && signingPassword) {
-                useInMemoryPgpKeys(signingKey, signingPassword)
-            }
-
-            sign publishing.publications
         }
+
+        def signingKey = findProperty('signingKey') as String
+        def signingPassword = findProperty('signingPassword') as String
+        if (signingKey && signingPassword) {
+            useInMemoryPgpKeys(signingKey, signingPassword)
+        }
+
+        sign publishing.publications
     }
 }
 
